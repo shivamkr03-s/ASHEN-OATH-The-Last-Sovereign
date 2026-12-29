@@ -200,6 +200,7 @@ export class AshenGameEngine {
   private impactRing!: THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;
   private impactLife=0;
   private sceneryLow=false; private lastShadowUpdate=0;
+  private lowShadowMode=false; private slowShadowWindows=0; private fastShadowWindows=0;
   private introPreview=false;
   private previousMode:GameMode='title';
   private playerRig: ArticulatedRig;
@@ -853,7 +854,8 @@ export class AshenGameEngine {
     }
     const maxPr = tier === 'cinematic' || tier === 'ultra' ? 2 : tier === 'high' ? 1.5 : tier === 'medium' ? 1.25 : 1;
     this.renderer.setPixelRatio(Math.max(.52,Math.min(window.devicePixelRatio || 1, maxPr)*this.opts.scale*this.adaptiveScale*(this.opts.battery?.74:1)));
-    this.renderer.shadowMap.enabled = tier !== 'low'&&this.opts.shadows&&!this.opts.battery;
+    this.renderer.shadowMap.enabled = tier !== 'low'&&this.opts.shadows&&!this.opts.battery&&!this.lowShadowMode;
+    document.body.dataset.shadowMode=this.renderer.shadowMap.enabled?'dynamic':'contact';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMappingExposure = tier === 'cinematic' ? 1.12 : 1.06;
   }
@@ -1220,7 +1222,7 @@ export class AshenGameEngine {
   }
 
   public updateSettings(next: GameSettings): void {
-    this.settings = next;this.adaptiveScale=1;this.tuneWorld();
+    this.settings = next;this.adaptiveScale=1;this.lowShadowMode=false;this.slowShadowWindows=this.fastShadowWindows=0;this.tuneWorld();
     this.camera.fov = next.fov;
     this.camera.updateProjectionMatrix();
     this.applyGraphicsTier();
@@ -1675,6 +1677,15 @@ export class AshenGameEngine {
       if(this.opts.adaptive&&!this.isSoftwareGl){
         const goal=Math.min(56,limit), k=THREE.MathUtils.clamp(this.adaptiveScale+(this.fps<goal*.74?-.1:this.fps>goal*.96?.05:0),.58,1);
         if(k!==this.adaptiveScale){this.adaptiveScale=k;this.applyGraphicsTier();this.tuneWorld();}
+        // Only under sustained low cadence at minimum resolution, drop the
+        // expensive dynamic shadow pass. Original contact shadows stay visible.
+        this.slowShadowWindows=this.fps<29&&k<=.62?this.slowShadowWindows+1:0;
+        this.fastShadowWindows=this.fps>47?this.fastShadowWindows+1:0;
+        if(!this.lowShadowMode&&this.slowShadowWindows>=2){
+          this.lowShadowMode=true;this.fastShadowWindows=0;this.applyGraphicsTier();
+        }else if(this.lowShadowMode&&this.fastShadowWindows>=6&&k>.84){
+          this.lowShadowMode=false;this.slowShadowWindows=0;this.applyGraphicsTier();
+        }
       }
     }
     this.lastTime = now;
@@ -1792,7 +1803,7 @@ export class AshenGameEngine {
     if(!this.compatibility&&this.renderer.shadowMap.enabled){
       const slowShadow=this.opts.adaptive&&this.adaptiveScale<.82;
       this.renderer.shadowMap.autoUpdate=!slowShadow;
-      if(slowShadow&&now-this.lastShadowUpdate>60){
+      if(slowShadow&&now-this.lastShadowUpdate>120){
         this.renderer.shadowMap.needsUpdate=true;this.lastShadowUpdate=now;
       }
     }

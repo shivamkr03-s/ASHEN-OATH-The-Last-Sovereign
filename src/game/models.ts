@@ -1,3 +1,4 @@
+import {batchStaticArchitecture} from './staticBatch';
 import * as THREE from 'three';
 import { forgeActor, forgeLyra, forgeSmith } from './forgedActors';
 import { ARMORS, WEAPONS } from './catalog';
@@ -1136,6 +1137,7 @@ export function buildBonfire(textures: GameTextureSet): {
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:textures.softGlow,color:0xff6719,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
   halo.scale.set(4.6,3.9,1);halo.position.set(0,1.16,0);group.add(halo);
 
+  batchStaticArchitecture(group);
   return { group, flameMat, light };
 }
 
@@ -1213,7 +1215,7 @@ export function buildGothicArch(
   keystone.rotation.y = Math.PI / 4;
   group.add(keystone);
 
-  return group;
+  return batchStaticArchitecture(group);
 }
 
 export function buildGothicCathedralFacade(textures: GameTextureSet, tint: string): THREE.Group {
@@ -1320,7 +1322,7 @@ export function buildGothicCathedralFacade(textures: GameTextureSet, tint: strin
     g.add(buttress);
   });
 
-  return g;
+  return batchStaticArchitecture(g);
 }
 
 export function buildCathedralSideWall(textures: GameTextureSet, tint: string, length = 36, height = 10.5): THREE.Group {
@@ -1358,7 +1360,7 @@ export function buildCathedralSideWall(textures: GameTextureSet, tint: string, l
       }
     }
   }
-  return g;
+  return batchStaticArchitecture(g);
 }
 
 export function buildDeadTree(textures: GameTextureSet, height = 7.5): THREE.Group {
@@ -1395,7 +1397,7 @@ export function buildDeadTree(textures: GameTextureSet, height = 7.5): THREE.Gro
     g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 8, 0.13 - idx * 0.015, 6, false), barkMat));
   });
 
-  return g;
+  return batchStaticArchitecture(g);
 }
 
 export function buildRubblePile(textures: GameTextureSet, tint: string, seed = 0): THREE.Group {
@@ -1415,7 +1417,7 @@ export function buildRubblePile(textures: GameTextureSet, tint: string, seed = 0
     m.receiveShadow = true;
     g.add(m);
   }
-  return g;
+  return batchStaticArchitecture(g);
 }
 
 export function buildTatteredBanner(textures: GameTextureSet, colorHex = '#59161e'): THREE.Group {
@@ -1492,6 +1494,7 @@ export function buildBrazier(textures: GameTextureSet, colorHex = '#ff7218'): {
   }
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:textures.softGlow,color:colorHex,transparent:true,opacity:.56,blending:THREE.AdditiveBlending,depthWrite:false}));
   halo.scale.set(3.3,2.7,1);halo.position.set(0,2,0);group.add(halo);
+  batchStaticArchitecture(group);
   return { group, flameMat };
 }
 
@@ -1540,7 +1543,7 @@ export function buildBrokenPillar(textures: GameTextureSet, tint: string, height
   top.position.set(0.14, 1.0 + height, 0);
   top.rotation.z = 0.18;
   g.add(top);
-  return g;
+  return batchStaticArchitecture(g);
 }
 
 /** Ethereal spectral guide — Lyra, Keeper of the Flame (inspired by Opening Cinematic reference) */
@@ -1798,6 +1801,7 @@ export function buildObsidianThrone(textures: GameTextureSet): {
     flameMats.push(b.flameMat);
   });
 
+  batchStaticArchitecture(group);
   return { group, flameMats };
 }
 
@@ -1844,7 +1848,7 @@ export function buildShipwreck(textures: GameTextureSet): THREE.Group {
   sail.rotation.z = -0.18;
   g.add(sail);
 
-  return g;
+  return batchStaticArchitecture(g);
 }
 
 /** Fallen knight memorial prop with planted sword & kite shield (Opening Cinematic reference) */
@@ -1875,6 +1879,6 @@ export function buildFallenKnightRelic(textures: GameTextureSet): THREE.Group {
   shield.position.set(0.45, 0.12, 0.35);
   g.add(shield);
 
-  return g;
+  return batchStaticArchitecture(g);
 }
 
