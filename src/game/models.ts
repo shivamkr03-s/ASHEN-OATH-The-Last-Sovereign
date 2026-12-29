@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { forgeActor, forgeLyra, forgeSmith } from './forgedActors';
 import { ARMORS, WEAPONS } from './catalog';
 import { createFlameShaderMaterial } from './shaders';
 import type { GameTextureSet } from './textures';
@@ -6,6 +7,7 @@ import type { ArmorDef, BossDef, EnemyArchetype, WeaponDef } from './types';
 
 export interface ArticulatedRig {
   root: THREE.Group;
+  forgedJoints?: { leftKnee:THREE.Bone; rightKnee:THREE.Bone; leftElbow:THREE.Bone; rightElbow:THREE.Bone };
   body: THREE.Group;
   head: THREE.Group;
   leftArm: THREE.Group;
@@ -612,7 +614,7 @@ export function buildPlayerKnight(
 
   setWeapon(weaponId);
 
-  return {
+  const rig:ArticulatedRig = {
     root,
     body,
     head,
@@ -631,6 +633,8 @@ export function buildPlayerKnight(
     setWeapon,
     setArmor,
   };
+  forgeActor(rig,'player',armorMat,trimMat,clothMat);
+  return rig;
 }
 
 export function buildEnemyModel(
@@ -804,7 +808,7 @@ export function buildEnemyModel(
   const rightLeg = makeLeg(1);
   body.add(leftLeg, rightLeg);
 
-  return {
+  const rig:ArticulatedRig = {
     root,
     body,
     head,
@@ -821,6 +825,8 @@ export function buildEnemyModel(
     setWeapon: () => {},
     setArmor: () => {},
   };
+  forgeActor(rig,archetype,primaryMat,trimMat,clothMat);
+  return rig;
 }
 
 export function buildBossModel(textures: GameTextureSet, boss: BossDef): ArticulatedRig {
@@ -1038,7 +1044,7 @@ export function buildBossModel(textures: GameTextureSet, boss: BossDef): Articul
   const rightLeg = makeLeg(1);
   body.add(leftLeg, rightLeg);
 
-  return {
+  const rig:ArticulatedRig = {
     root,
     body,
     head,
@@ -1056,6 +1062,8 @@ export function buildBossModel(textures: GameTextureSet, boss: BossDef): Articul
     setWeapon: () => {},
     setArmor: () => {},
   };
+  forgeActor(rig,'boss',mainMat,accentMat,undefined,boss.id);
+  return rig;
 }
 
 export function buildBonfire(textures: GameTextureSet): {
@@ -1230,28 +1238,54 @@ export function buildGothicCathedralFacade(textures: GameTextureSet, tint: strin
   gableGeo.translate(0, 28, -2.25);
   g.add(new THREE.Mesh(gableGeo, stoneMat));
 
-  // Great recessed Gothic Rose Window with stone tracery spokes
-  const roseRing = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.65, 10, 28), trimMat);
-  roseRing.position.set(0, 18.5, 2.45);
-  g.add(roseRing);
-  const roseGlass = new THREE.Mesh(
-    new THREE.CircleGeometry(4.8, 24),
-    new THREE.MeshStandardMaterial({
-      color: '#ffab5e',
-      emissive: new THREE.Color('#c85a1c'),
-      emissiveIntensity: 0.72,
-      roughness: 0.3,
-    })
-  );
-  roseGlass.position.set(0, 18.5, 2.38);
-  g.add(roseGlass);
-  for (let i = 0; i < 8; i++) {
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.28, 10.2, 0.35), trimMat);
-    spoke.position.set(0, 18.5, 2.5);
-    spoke.rotation.z = (i * Math.PI) / 4;
-    g.add(spoke);
+  // Original twelve-petal eclipse rose: real geometric lead cames, carved
+  // stone surround and individual amber/blue glass sectors. No image of a
+  // reference cathedral or third-party glass texture was used.
+  const lead = new THREE.MeshStandardMaterial({color:'#22252c',metalness:.45,roughness:.74});
+  const panes = ['#cf9148','#964b37','#c8b379','#425c8f'].map(color=>new THREE.MeshStandardMaterial({
+    color,emissive:new THREE.Color(color),emissiveIntensity:.38,roughness:.39,metalness:.13,side:THREE.DoubleSide
+  }));
+  const rose=new THREE.Group();rose.position.set(0,18.5,2.49);g.add(rose);
+  const disk = new THREE.Mesh(new THREE.CircleGeometry(5.13,48),lead);rose.add(disk);
+  for(const [radius,tube] of [[5.2,.29],[4.74,.12],[1.28,.1]]){
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,48),trimMat);
+    ring.position.z=.12;ring.castShadow=true;rose.add(ring);
   }
-
+  const count=12;
+  for(let i=0;i<count;i++){
+    const a=i/count*Math.PI*2,b=(i+1)/count*Math.PI*2, mid=(a+b)*.5;
+    const v=(r:number,theta:number)=>new THREE.Vector2(Math.cos(theta)*r,Math.sin(theta)*r);
+    const shape=new THREE.Shape(),begin=v(1.38,mid);
+    shape.moveTo(begin.x,begin.y);
+    const left=v(3.08,a+.035),tip=v(4.62,mid),right=v(3.08,b-.035);
+    shape.quadraticCurveTo(left.x,left.y,tip.x,tip.y);
+    shape.quadraticCurveTo(right.x,right.y,begin.x,begin.y);
+    const pane=new THREE.Mesh(new THREE.ShapeGeometry(shape,9),panes[i%4]);pane.position.z=.035;rose.add(pane);
+    const outline=new THREE.CatmullRomCurve3(shape.getPoints(18).map(v=>new THREE.Vector3(v.x,v.y,.09)));
+    const line=new THREE.Mesh(new THREE.TubeGeometry(outline,24,.055,5),lead);rose.add(line);
+    const spoke=new THREE.Mesh(new THREE.BoxGeometry(.14,3.52,.12),lead);
+    spoke.position.set(Math.sin(a)*3.01,Math.cos(a)*3.01,.12);spoke.rotation.z=-a;rose.add(spoke);
+    const outerJewel=new THREE.Mesh(new THREE.TorusGeometry(.46,.065,6,16),trimMat);
+    outerJewel.position.set(tip.x*.82,tip.y*.82,.10);rose.add(outerJewel);
+  }
+  const heart=new THREE.Mesh(new THREE.CircleGeometry(1.17,32),panes[0]);heart.position.z=.04;rose.add(heart);
+  const eclipse=new THREE.Mesh(new THREE.CircleGeometry(.70,32),lead);eclipse.position.set(.25,.13,.07);rose.add(eclipse);
+  // Stacked archivolts lead into two tall pointed lancets in the lower nave.
+  for(const side of [-1,1]){
+    const window=new THREE.Group();window.position.set(side*7.1,6.5,2.42);g.add(window);
+    const opening=new THREE.Shape();
+    opening.moveTo(-1.25,0);opening.lineTo(-1.25,5.0);opening.quadraticCurveTo(-1.08,6.9,0,7.72);
+    opening.quadraticCurveTo(1.08,6.9,1.25,5.0);opening.lineTo(1.25,0);opening.closePath();
+    const back=new THREE.Mesh(new THREE.ShapeGeometry(opening,12),lead);window.add(back);
+    for(const sign of [-1,1]){
+      const shape=new THREE.Shape();shape.moveTo(sign*.10,.17);shape.lineTo(sign*1.06,.17);shape.lineTo(sign*1.06,4.94);shape.quadraticCurveTo(sign*.92,6.1,sign*.10,7.1);shape.closePath();
+      const glass=new THREE.Mesh(new THREE.ShapeGeometry(shape,8),panes[sign===1?2:3]);glass.position.z=.045;window.add(glass);
+    }
+    const border=new THREE.CatmullRomCurve3(opening.getPoints(20).map(v=>new THREE.Vector3(v.x,v.y,.10)));
+    window.add(new THREE.Mesh(new THREE.TubeGeometry(border,42,.15,6),trimMat));
+    const mullion=new THREE.Mesh(new THREE.BoxGeometry(.14,6.9,.15),trimMat);mullion.position.set(0,3.6,.14);window.add(mullion);
+    for(let i=0;i<3;i++){const bar=new THREE.Mesh(new THREE.BoxGeometry(2.38,.15,.14),lead);bar.position.set(0,1.5+i*1.5,.09);window.add(bar);}
+  }
   // Twin towering bell towers flanking the nave
   [-17.5, 17.5].forEach((tx, idx) => {
     const tower = new THREE.Mesh(new THREE.BoxGeometry(8.2, 40, 8.2), stoneMat);
@@ -1280,8 +1314,9 @@ export function buildGothicCathedralFacade(textures: GameTextureSet, tint: strin
 
   // Lower arched buttress arcade
   [-10, 0, 10].forEach((bx) => {
-    const buttress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 26, 3.2), trimMat);
-    buttress.position.set(bx, 13, 2.4);
+    const bh=bx===0?12:26;
+    const buttress = new THREE.Mesh(new THREE.BoxGeometry(2.0, bh, 3.2), trimMat);
+    buttress.position.set(bx, bh/2, 2.4);
     g.add(buttress);
   });
 
@@ -1594,6 +1629,7 @@ export function buildLyraSpirit(textures: GameTextureSet): THREE.Group {
   aura.rotation.x = -Math.PI / 2;
   aura.position.y = 0.04;
   g.add(aura);
+  forgeLyra(g,hoodMat,spectralMat);
   return g;
 }
 
@@ -1677,6 +1713,7 @@ export function buildForgottenBlacksmith(textures: GameTextureSet): THREE.Group 
   g.add(anvilHorn);
 
   g.add(makeContactShadow(textures, 1.25));
+  forgeSmith(g,skinMat,tunicMat,apronMat,beardMat);
   return g;
 }
 

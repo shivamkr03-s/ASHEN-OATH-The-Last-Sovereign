@@ -67,6 +67,14 @@ export async function readRealm(compatibility=false,progress?:(value:number)=>vo
       });
     }
   }
+  // Original Blender-authored helmet is public-safe, separate from the
+  // eight CC0 scenery chunks. If it cannot load, existing original geometry
+  // remains playable without changing scene state.
+  try {
+    const glb=await loader.loadAsync(assetUrl('/assets/forged/oath-helm.glb'));
+    glb.scene.traverse(o=>{if(o instanceof T.Mesh){o.userData.libraryGeometry=true;o.castShadow=true;o.receiveShadow=true;}});
+    art.forged_helm=glb;
+  } catch { /* lightweight original fallback is already constructed */ }
   return art;
 }
 

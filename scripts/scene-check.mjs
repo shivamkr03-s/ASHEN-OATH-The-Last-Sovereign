@@ -25,9 +25,11 @@ Object.assign(globalThis,{
   self:globalThis,HTMLImageElement:Image,
   createImageBitmap:async b=>loadImage(Buffer.from(await b.arrayBuffer())),
 });
+globalThis.ProgressEvent=class {constructor(type,props){Object.assign(this,props,{type})}};
 const assets='public/assets/world/';
 globalThis.realmFiles={};
-for(const name of ['citadel.realm','detail.bin']){
+globalThis.realmFiles['/assets/forged/oath-helm.glb']=URL.createObjectURL(new Blob([fs.readFileSync('public/assets/forged/oath-helm.glb')]));
+for(const name of ['citadel.realm']){
   globalThis.realmFiles['/assets/world/'+name]=URL.createObjectURL(new Blob([fs.readFileSync(assets+name)]));
 }
 const maps=[];
@@ -42,6 +44,8 @@ const g=new AshenGameEngine({clientWidth:1280,clientHeight:720,appendChild:noop}
   createInitialSaveState(),{...DEFAULT_SETTINGS,muted:true},
   {onModeChange:noop,onArtReady:gate.resolve,onHudUpdate:noop,onOpenSanctuary:noop,onSaveChange:noop});
 assert.ok(await gate.promise);
+assert.ok(g.art.forged_helm, 'original Blender GLB did not decode');
+assert.ok(g.playerRig.root.userData.oathHelmLoaded, 'original Blender GLB not attached to player');
 await Promise.all(maps);
 console.log('Decoded in',Math.round(performance.now()-start),'ms');
 const r=g.renderer;

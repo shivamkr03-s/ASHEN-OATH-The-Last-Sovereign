@@ -99,7 +99,7 @@ export function buildBiomeWorld(
 
   // 2. Three-point cinematic warm/cool lighting rig (1 shadow-casting directional key)
   const sunLight = new THREE.DirectionalLight(biome.sunColor, biome.sunIntensity);
-  sunLight.position.set(17, 34, -49);
+  sunLight.position.set(-20, 29, -45);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   const d = 42;
@@ -113,13 +113,13 @@ export function buildBiomeWorld(
   sunLight.shadow.normalBias = 0.025;
   group.add(sunLight);
 
-  const hemiLight = new THREE.HemisphereLight(biome.hemiSky, biome.hemiGround, biome.hemiIntensity * 1.16);
+  const hemiLight = new THREE.HemisphereLight(biome.hemiSky, biome.hemiGround, biome.hemiIntensity * 1.03);
   group.add(hemiLight);
 
-  const rimLight = new THREE.DirectionalLight(biome.rimColor, 1.05);
+  const rimLight = new THREE.DirectionalLight(biome.rimColor, 1.24);
   rimLight.position.set(-24, 18, 26);
   group.add(rimLight);
-  const counter=new THREE.DirectionalLight(biome.rimColor,.74);
+  const counter=new THREE.DirectionalLight(biome.rimColor,.59);
   counter.position.set(23,10,18);group.add(counter);
   sunLight.shadow.radius=2.3;
 
@@ -289,7 +289,7 @@ export function buildBiomeWorld(
   // 7. Volumetric god-ray light shafts & drifting ground mist for true atmospheric depth
   const shaftColor =
     biomeId === 'frozen_kingdom' ? '#9ee0ff' : biomeId === 'whispering_forest' ? '#a6f0b0' : '#ffb96e';
-  const shaftMat = createLightShaftMaterial(shaftColor, biomeId === 'forgotten_kingdom' ? 0.14 : 0.12);
+  const shaftMat = createLightShaftMaterial(shaftColor, biomeId === 'forgotten_kingdom' ? 0.23 : 0.15);
   animatedShaders.push(shaftMat);
   [
     { x: -4.5, z: 4, rotZ: -0.26, h: 24, w: 6.5 },

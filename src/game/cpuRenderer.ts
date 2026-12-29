@@ -105,6 +105,7 @@ export class CpuRenderer {
       const color=mat.color??new T.Color(isShader&&mat.uniforms.uDeepColor?'#39718a':'#ff6426');
       const [cr,cg,cb]=channels(color);
       const map=texture(mat.map);
+      const alphaMap=mat.alphaMap?texture(mat.alphaMap):undefined;
       const ts=map?.dim??1,mask=ts-1,pixels=map?.pixels;
       const rx=(mat.map?.repeat.x??1)*ts,ry=(mat.map?.repeat.y??1)*ts;
       const metal=mat.metalness||0;
@@ -209,13 +210,23 @@ export class CpuRenderer {
                 const k=Math.sin(y*.7+x*.1)*.25+Math.sin(y*.9+x*.02)*.32;
                 r=100+72*k;g=141+83*k;bl=143+86*k;
               }
-              this.depth[idx]=z;
+              let coverage=1;
+              if(alphaMap){
+                const u=Math.floor((u0+s*du+t*eu)/z/Math.max(.0001,rx)*alphaMap.dim)&(alphaMap.dim-1);
+                const v=Math.floor((v0+s*dv+t*ev)/z/Math.max(.0001,ry)*alphaMap.dim)&(alphaMap.dim-1);
+                coverage=alphaMap.pixels[(v*alphaMap.dim+u)*4+1]/255*Math.max(0,Math.min(1,mat.opacity));
+                if(coverage<.012)continue;
+              }
+              if(!alphaMap||mat.depthWrite)this.depth[idx]=z;
               const haze=fog.density*.91+.008;const f=Math.min(.98,haze*haze/(z*z+haze*haze));
               const light=1-f;
               const k=idx*4;
-              data[k]=light*(r*colorR+em*135)+fr*f;
-              data[k+1]=light*(g*colorG+em*64)+fg*f;
-              data[k+2]=light*(bl*colorB+em*17)+fb*f;
+              const rr=light*(r*colorR+em*135)+fr*f,gg=light*(g*colorG+em*64)+fg*f,bb=light*(bl*colorB+em*17)+fb*f;
+              if(alphaMap&&mat.blending===T.AdditiveBlending){
+                data[k]+=rr*coverage;data[k+1]+=gg*coverage;data[k+2]+=bb*coverage;
+              }else if(alphaMap){
+                data[k]=data[k]*(1-coverage)+rr*coverage;data[k+1]=data[k+1]*(1-coverage)+gg*coverage;data[k+2]=data[k+2]*(1-coverage)+bb*coverage;
+              }else{data[k]=rr;data[k+1]=gg;data[k+2]=bb;}
             }
           }
         }

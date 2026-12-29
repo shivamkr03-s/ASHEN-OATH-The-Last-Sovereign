@@ -1,3 +1,4 @@
+import {poseForgedGait,attachOathHelm} from './forgedActors';
 import {defaults,arts,skills,padKeys,desktop,velocity,trials,lessonActions,skillLabels,type Art,type Act,type Trial,type TrialMode,type Live} from './mobile';
 import {spiritWings,stormBolt} from './awaken';
 import {CpuRenderer} from './cpuRenderer';
@@ -691,27 +692,25 @@ export class AshenGameEngine {
     slashCanvas.height = 64;
     const sCtx = slashCanvas.getContext('2d');
     if (sCtx) {
-      const gradU = sCtx.createLinearGradient(0, 0, 256, 0);
-      gradU.addColorStop(0.0, 'rgba(255,255,255,0)');
-      gradU.addColorStop(0.25, 'rgba(255,255,255,0.28)');
-      gradU.addColorStop(0.7, 'rgba(255,255,255,0.92)');
-      gradU.addColorStop(0.95, 'rgba(255,255,255,0.35)');
-      gradU.addColorStop(1.0, 'rgba(255,255,255,0)');
-      sCtx.fillStyle = gradU;
-      sCtx.fillRect(0, 0, 256, 64);
-      // Soft radial outer edge fade
-      const gradV = sCtx.createLinearGradient(0, 0, 0, 64);
-      gradV.addColorStop(0.0, 'rgba(0,0,0,1)');
-      gradV.addColorStop(0.22, 'rgba(0,0,0,0.08)');
-      gradV.addColorStop(0.78, 'rgba(0,0,0,0.08)');
-      gradV.addColorStop(1.0, 'rgba(0,0,0,1)');
-      sCtx.globalCompositeOperation = 'destination-out';
-      sCtx.fillStyle = gradV;
-      sCtx.fillRect(0, 0, 256, 64);
+      // Alpha map uses the GREEN channel in Three.js. Write an opaque
+      // grayscale mask, not partially transparent white pixels.
+      const img=sCtx.createImageData(256,64);
+      for(let y=0;y<64;y++){
+        const v=y/63;
+        const edge=Math.pow(Math.max(0,Math.sin(v*Math.PI)),.7)*(.12+.88*Math.pow(v,2.6));
+        for(let x=0;x<256;x++){
+          const u=x/255;
+          const tail=Math.pow(Math.max(0,Math.sin(u*Math.PI)),.72)*(.22+.78*u);
+          const value=Math.round(255*tail*edge);
+          const i=(y*256+x)*4;img.data[i]=img.data[i+1]=img.data[i+2]=value;img.data[i+3]=255;
+        }
+      }
+      sCtx.putImageData(img,0,0);
     }
     const slashAlphaTex = new THREE.CanvasTexture(slashCanvas);
+    slashAlphaTex.colorSpace=THREE.NoColorSpace;
     // In RingGeometry rotated -PI/2 on X, local (x, y, 0) -> (x, 0, -y), so -PI/2 centers on +Z forward
-    const arcGeo = new THREE.RingGeometry(1.35, 2.75, 28, 1, -Math.PI * 0.92, Math.PI * 0.84);
+    const arcGeo = new THREE.RingGeometry(1.46, 2.75, 48, 1, -Math.PI * 0.92, Math.PI * 0.84);
     const uvAttr = arcGeo.attributes.uv as THREE.BufferAttribute;
     const posAttr = arcGeo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < posAttr.count; i++) {
@@ -720,7 +719,7 @@ export class AshenGameEngine {
       const angle = Math.atan2(vy, vx);
       const u = THREE.MathUtils.clamp((angle + Math.PI * 0.92) / (Math.PI * 0.84), 0, 1);
       const r = Math.hypot(vx, vy);
-      const v = THREE.MathUtils.clamp((r - 1.35) / (2.75 - 1.35), 0, 1);
+      const v = THREE.MathUtils.clamp((r - 1.46) / (2.75 - 1.46), 0, 1);
       uvAttr.setXY(i, u, v);
     }
     uvAttr.needsUpdate = true;
@@ -793,38 +792,13 @@ export class AshenGameEngine {
   }
 
 
-  private polishOriginalRig(rig:ArticulatedRig){
-    if(rig.root.userData.ashenOathForged)return;
-    rig.root.userData.ashenOathForged=true;
-    const k=THREE.MathUtils.clamp(Math.abs(rig.head.position.y)/.84,.65,2.5);
-    const brass=new THREE.MeshStandardMaterial({color:0xbd995b,metalness:.72,roughness:.38});
-    const steel=new THREE.MeshStandardMaterial({color:0x738398,map:this.textures.armorMap,normalMap:this.textures.armorNormal,metalness:.61,roughness:.42});
-    const dark=new THREE.MeshStandardMaterial({color:0x38212b,metalness:.3,roughness:.55});
-    const mesh=(g:THREE.BufferGeometry,m:THREE.Material,p:THREE.Object3D,x:number,y:number,z:number)=>{
-      const o=new THREE.Mesh(g,m);o.position.set(x*k,y*k,z*k);o.scale.setScalar(k);o.castShadow=true;p.add(o);return o;
-    };
-    // A raised, beveled ash-diamond crest and embossed rivets on chest armour.
-    const crest=mesh(new THREE.OctahedronGeometry(.083,0),brass,rig.body,0,.39,.235);crest.scale.set(.73*k,1.14*k,.29*k);
-    const center=mesh(new THREE.OctahedronGeometry(.05,0),dark,rig.body,0,.39,.257);center.scale.set(.65*k,1.05*k,.22*k);
-    for(const side of [-1,1]){
-      const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.18,.52,.18),new THREE.Vector3(side*.15,.42,.213),new THREE.Vector3(side*.11,.31,.21)]);
-      mesh(new THREE.TubeGeometry(curve,8,.012,5,false),brass,rig.body,0,0,0);
-      for(const y of [.27,.48])mesh(new THREE.SphereGeometry(.017,7,5),brass,rig.body,side*.15,y,.225);
-      const arm=side<0?rig.leftArm:rig.rightArm;
-      const ridge=mesh(new THREE.OctahedronGeometry(.11,0),steel,arm,side*.035,-.065,.093);ridge.scale.set(.65*k,.41*k,.47*k);
-      mesh(new THREE.SphereGeometry(.028,8,6),brass,arm,side*.045,-.03,.126);
-    }
-    // Small original circular cloak clasp, attached to the shoulder rather than to terrain.
-    if(rig.capeMesh){
-      const ring=mesh(new THREE.TorusGeometry(.073,.012,6,16),brass,rig.body,0,.56,-.226);
-      mesh(new THREE.OctahedronGeometry(.053,0),steel,rig.body,0,.56,-.239).scale.set(.85*k,1.1*k,.26*k);
-    }
-  }
-
   private stageCharacters(){
     const w=this.world,art=this.art;
     if(!art||!w)return;
-    if(!art.hero){this.polishOriginalRig(this.playerRig);for(const e of this.enemies)this.polishOriginalRig(e.rig);if(this.boss)this.polishOriginalRig(this.boss.rig);}
+    if(art.forged_helm&&!art.hero){
+      attachOathHelm(this.playerRig,art.forged_helm.scene,'player');
+      for(const e of this.enemies)if(e.archetype==='knight')attachOathHelm(e.rig,art.forged_helm.scene,'knight');
+    }
     const spawn=(root:THREE.Group,role:string,rig?:ArticulatedRig)=>{
       if(art.hero)this.cast.set(root,new Character(art,root,role,this.textures,rig));
     };
@@ -1913,6 +1887,7 @@ export class AshenGameEngine {
 
   private animatePlayerIdle(dt: number): void {
     this.wanderer?.player(dt,this.combatSM,0,false,0);
+    poseForgedGait(this.playerRig,0,0,dt);
     this.playerRig.body.position.y = 0.98 + Math.sin(this.elapsed * 2.1) * 0.02;
     this.playerRig.rightArm.rotation.set(-0.22, 0, -0.15);
     this.playerRig.leftArm.rotation.set(-0.15, 0, 0.18);
@@ -2212,8 +2187,9 @@ export class AshenGameEngine {
             this.pz = lunge.z;
           }
           slashMat.color.set(weapon.glowColor ?? '#ffdb99');
-          slashMat.opacity = weapon.kind==='bow'?0:isHeavy ? 0.56 : 0.36;
+          slashMat.opacity = weapon.kind==='bow'?0:isHeavy ? 0.73 : 0.48;
           this.slashArc.scale.setScalar(weapon.range / 2.8);
+          this.slashArc.rotation.set(-Math.PI/2+(isHeavy?.22:.11)*Math.sin(t*Math.PI),.14*swingDir, -.20*swingDir);
         } else {
           this.playerRig.rightArm.rotation.x = THREE.MathUtils.damp(this.playerRig.rightArm.rotation.x, -0.22, 10, dt);
           this.playerRig.body.rotation.y = THREE.MathUtils.damp(this.playerRig.body.rotation.y, 0, 10, dt);
@@ -2235,6 +2211,7 @@ export class AshenGameEngine {
     this.playerRig.root.scale.y=this.crouch?.75:1-this.land*.52;
     if(this.targetAim&&this.lockedEnemyId===null)this.pFacing=this.camYaw+Math.PI;
     this.playerRig.root.rotation.y = this.pFacing;
+    poseForgedGait(this.playerRig,this.pGait,moveLen>0&&state==='idle'?Math.min(1,this.pSpeed/5):0,dt,state!=='idle');
     this.wanderer?.player(dt,this.combatSM,this.pSpeed,moveLen>0,this.pHitFlashTimer,this.height,this.charge);
     if (tickRes.hitWindowActive && spec && (state === 'light_attack' || state === 'heavy_attack')) {
       this.playerRig.root.updateMatrixWorld(true);
@@ -2791,6 +2768,7 @@ export class AshenGameEngine {
       const resolved = this.resolveCollisions(e.x + e.vx * dt, e.z + e.vz * dt, 0.65);
       e.x = resolved.x;
       e.z = resolved.z;
+      poseForgedGait(e.rig,e.gaitPhase,(e.state==='chase'||e.state==='strafe')?1:0,dt,e.state==='attack'||e.state==='windup');
       e.rig.root.position.set(e.x, 0, e.z);
       e.rig.root.rotation.y = e.facing;
       e.telegraphRing.position.set(e.x, 0.05, e.z);
@@ -2939,6 +2917,7 @@ export class AshenGameEngine {
     const res = this.resolveCollisions(b.x, b.z, 1.45);
     b.x = res.x;
     b.z = res.z;
+    poseForgedGait(b.rig,b.gaitPhase,b.state==='chase'&&dist>4.6?1:0,dt,b.state==='attack'||b.state==='windup');
     b.rig.root.position.set(b.x, 0, b.z);
     b.rig.root.rotation.y = b.facing;
     b.telegraphRing.position.set(b.x, 0.06, b.z);
