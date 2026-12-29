@@ -11,6 +11,20 @@ import {assetUrl} from './assetUrl';
 
 export type RealmArt=Record<string,GLTF>;
 
+const sceneryLow=new WeakMap<T.BufferGeometry,T.BufferGeometry>();
+const sceneryHigh=new WeakMap<T.BufferGeometry,T.BufferGeometry>();
+// Geometry switching is isolated to loaded public scenery meshes. Actors,
+// hitboxes, meshes used by gameplay, textures and world transforms stay intact.
+export function setPublicSceneryLOD(root:T.Object3D,low:boolean){
+  let changes=0;
+  root.traverse(o=>{
+    if(!(o instanceof T.Mesh))return;
+    const target=(low?sceneryLow:sceneryHigh).get(o.geometry);
+    if(target){o.geometry=target;changes++;}
+  });
+  return changes;
+}
+
 // Packed, mesh-optimized game data. No external glTF resources or network dependencies.
 export async function readRealm(compatibility=false,progress?:(value:number)=>void):Promise<RealmArt>{
   const request=await fetch(assetUrl('/assets/world/citadel.realm'));
@@ -38,17 +52,20 @@ export async function readRealm(compatibility=false,progress?:(value:number)=>vo
     });
     art[id]=model;progress?.(Math.round(++done/index.length*100));
   }));
-  if(compatibility){
-    const lod=await fetch(assetUrl('/assets/world/detail.bin'));
+  // Low-detail indices are regenerated exclusively from the eight public CC0
+  // props. They preserve UV/normal attributes; no restricted actor data.
+  try {
+    const lod=await fetch(assetUrl('/assets/world/scenery-lod.bin'));
     if(lod.ok&&lod.body){
       const values=new Uint32Array(await new Response(lod.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      let pointer=0;
+      let pointer=0;const pairs:Array<[T.BufferGeometry,T.BufferGeometry]>=[];
       for(const [name] of index)art[name].scene.traverse(o=>{
         if(!(o instanceof T.Mesh))return;
         const old=o.geometry as T.BufferGeometry;
         const count=values[pointer++],indices=values.subarray(pointer,pointer+=count);
-        const refs:number[]=[],lookup=new Map<number,number>();
-        const next=new T.BufferGeometry();
+        if(!count||count%3||indices.length!==count||indices.some(i=>i>=old.attributes.position.count))throw Error('Invalid scenery LOD');
+        if(count===(old.index?.count??old.attributes.position.count))return;
+        const refs:number[]=[],lookup=new Map<number,number>(),next=new T.BufferGeometry();
         const remap=indices.map(oldIndex=>{
           let i=lookup.get(oldIndex);
           if(i===undefined){i=refs.length;refs.push(oldIndex);lookup.set(oldIndex,i);}
@@ -56,17 +73,16 @@ export async function readRealm(compatibility=false,progress?:(value:number)=>vo
         });
         next.setIndex(new T.BufferAttribute(remap,1));
         for(const [key,attr] of Object.entries(old.attributes)){
-          const size=attr.itemSize;
-          const a=key==='skinIndex'?new Uint16Array(refs.length*size):new Float32Array(refs.length*size);
+          const size=attr.itemSize,a=new Float32Array(refs.length*size);
           for(let j=0;j<refs.length;j++)for(let c=0;c<size;c++)a[j*size+c]=attr.getComponent(refs[j],c);
           next.setAttribute(key,new T.BufferAttribute(a,size));
         }
-        next.computeBoundingSphere();
-        o.geometry=next;
-        old.dispose();
+        next.computeBoundingSphere();next.computeBoundingBox();pairs.push([old,next]);
       });
+      if(pointer!==values.length)throw Error('Unexpected scenery LOD range');
+      for(const [hi,lo] of pairs){sceneryLow.set(hi,lo);sceneryHigh.set(lo,hi);}
     }
-  }
+  } catch {/* Full-detail CC0 geometry remains the safe fallback. */}
   // Original Blender-authored helmet is public-safe, separate from the
   // eight CC0 scenery chunks. If it cannot load, existing original geometry
   // remains playable without changing scene state.
@@ -83,6 +99,7 @@ export function disposeRealm(art:RealmArt){
   for(const {scene} of Object.values(art))scene.traverse(o=>{
     if(!(o instanceof T.Mesh))return;
     resources.add(o.geometry);
+    const lod=sceneryLow.get(o.geometry)??sceneryHigh.get(o.geometry);if(lod)resources.add(lod);
     for(const m of [o.material].flat()){
       resources.add(m);
       for(const prop of Object.values(m))if(prop instanceof T.Texture)resources.add(prop);

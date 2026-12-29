@@ -8,6 +8,7 @@ import {AshenGameEngine} from '../src/game/engine.ts';
 import {createInitialSaveState} from '../src/game/rules.ts';
 import {DEFAULT_SETTINGS, BIOMES} from '../src/game/catalog.ts';
 import {loadRapier} from '../src/game/environmentPhysics.ts';
+import {setPublicSceneryLOD} from '../src/game/realmArt.ts';
 const out=process.argv[2]||'test-output';
 fs.mkdirSync(out,{recursive:true});
 const noop=()=>{};
@@ -29,6 +30,7 @@ Object.assign(globalThis,{
 globalThis.ProgressEvent=class {constructor(type,props){Object.assign(this,props,{type})}};
 const assets='public/assets/world/';
 globalThis.realmFiles={};
+globalThis.realmFiles['/assets/world/scenery-lod.bin']=URL.createObjectURL(new Blob([fs.readFileSync('public/assets/world/scenery-lod.bin')]));
 globalThis.realmFiles['/assets/forged/oath-helm.glb']=URL.createObjectURL(new Blob([fs.readFileSync('public/assets/forged/oath-helm.glb')]));
 for(const name of ['citadel.realm']){
   globalThis.realmFiles['/assets/world/'+name]=URL.createObjectURL(new Blob([fs.readFileSync(assets+name)]));
@@ -49,6 +51,11 @@ assert.ok(await gate.promise);
 assert.ok(g.art.forged_helm, 'original Blender GLB did not decode');
 assert.ok(g.environmentPhysics, 'Rapier environmental physics unavailable');
 assert.ok(g.playerRig.root.userData.oathHelmLoaded, 'original Blender GLB not attached to player');
+const triCount=()=>{let total=0;g.world.group.traverse(o=>{if(o instanceof T.Mesh)total+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o instanceof T.InstancedMesh?o.count:1)});return total;};
+setPublicSceneryLOD(g.world.group,false);const high=triCount();const changed=setPublicSceneryLOD(g.world.group,true);const low=triCount();
+assert.ok(changed>0&&low<high*.8,'public LOD did not reduce geometry');
+console.log('Scene triangles high → optimized',high,low,'changed meshes',changed);
+
 await Promise.all(maps);
 console.log('Decoded in',Math.round(performance.now()-start),'ms');
 const r=g.renderer;

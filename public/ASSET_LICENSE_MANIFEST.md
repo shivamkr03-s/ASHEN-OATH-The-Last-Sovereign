@@ -26,3 +26,6 @@ The public edition excludes all Bento/Darkplates and Eightfold Archive actor mes
 
 ## Engine dependencies added in Forged physics pass
 @dimforge/rapier3d-compat 0.21.0 (Apache-2.0), official WASM JS bindings. License included at /licenses/rapier3d-compat.txt. New urn geometry and debris are original; no third-party model data added.
+
+## Public scenery LOD
+The independently generated scenery-lod.bin stores only simplified triangle indices for the same eight CC0 Poly Haven meshes. tools/build_scenery_lod.mjs regenerates it and tools/scenery-lod-report.json reports the exact counts. Meshoptimizer is MIT licensed. The full original scenery archive remains unchanged.

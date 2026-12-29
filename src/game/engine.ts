@@ -3,7 +3,7 @@ import {poseForgedGait,attachOathHelm} from './forgedActors';
 import {defaults,arts,skills,padKeys,desktop,velocity,trials,lessonActions,skillLabels,type Art,type Act,type Trial,type TrialMode,type Live} from './mobile';
 import {spiritWings,stormBolt} from './awaken';
 import {CpuRenderer} from './cpuRenderer';
-import {Character, readRealm, disposeRealm, releaseObject, type RealmArt} from './realmArt';
+import {Character, readRealm, disposeRealm, releaseObject, setPublicSceneryLOD, type RealmArt} from './realmArt';
 import {dressRuins} from './scenery';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {assetUrl} from './assetUrl';
@@ -199,6 +199,7 @@ export class AshenGameEngine {
   private readonly impactLight = new THREE.PointLight(0xff9038,0,5.3,1.85);
   private impactRing!: THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;
   private impactLife=0;
+  private sceneryLow=false; private lastShadowUpdate=0;
   private introPreview=false;
   private previousMode:GameMode='title';
   private playerRig: ArticulatedRig;
@@ -820,6 +821,7 @@ export class AshenGameEngine {
     if(boss)spawn(boss.rig.root,boss.def.id,boss.rig);
     for(const o of w.group.children)if(o.name==='old_tree'||o.name==='old_rubble')o.visible=false;
     dressRuins(w,art,this.textures,this.compatibility);
+    this.applySceneryLOD();
     if(this.compatibility){
       w.group.userData.terrain=true;
       for(const child of w.group.children){
@@ -856,8 +858,22 @@ export class AshenGameEngine {
     this.renderer.toneMappingExposure = tier === 'cinematic' ? 1.12 : 1.06;
   }
 
+  private applySceneryLOD(){
+    if(!this.world)return;
+    const tier=this.settings.graphicsTier;
+    // High/medium default to reduced CC0 scenery when adaptive is enabled.
+    // Ultra/cinematic retains full assets until frame measurements demand it.
+    const strong=tier==='ultra'||tier==='cinematic';
+    const low=this.compatibility||tier==='low'||tier==='medium'||(this.opts.adaptive&&(!strong||this.adaptiveScale<.88));
+    const changed=setPublicSceneryLOD(this.world.group,low);
+    this.sceneryLow=low;
+    document.body.dataset.sceneryLod=low?'optimized':'full';
+    return changed;
+  }
+
   private tuneWorld(){
     const w=this.world;if(!w)return;
+    this.applySceneryLOD();
     const tier=this.settings.graphicsTier;
     const targetSize=tier==='low'?512:tier==='medium'?1024:tier==='cinematic'&&!this.isSoftwareGl?3072:2048;
     const size=this.opts.adaptive&&this.adaptiveScale<.78?Math.min(targetSize,1024):targetSize;
@@ -1772,6 +1788,13 @@ export class AshenGameEngine {
       this.impactRing.scale.setScalar(.4+(1-this.impactLife/.52)*6.45);
       this.impactRing.material.opacity=this.impactLife*.88;
       this.impactRing.visible=this.impactLife>0;
+    }
+    if(!this.compatibility&&this.renderer.shadowMap.enabled){
+      const slowShadow=this.opts.adaptive&&this.adaptiveScale<.82;
+      this.renderer.shadowMap.autoUpdate=!slowShadow;
+      if(slowShadow&&now-this.lastShadowUpdate>60){
+        this.renderer.shadowMap.needsUpdate=true;this.lastShadowUpdate=now;
+      }
     }
     this.renderer.render(this.scene, this.camera);
 

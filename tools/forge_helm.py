@@ -14,7 +14,7 @@ def material(name,rgba,metal,rough):
  p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*rgba,1);p.inputs['Metallic'].default_value=metal;p.inputs['Roughness'].default_value=rough
  return m
 steel=material('oath_plate_steel',(.34,.37,.42),.74,.43)
-edge=material('oath_edge_steel',(.60,.62,.64),.78,.34)
+edge=material('oath_edge_steel',(.29,.32,.36),.78,.40)
 brass=material('oath_antique_brass',(.46,.27,.09),.64,.47)
 dark=material('oath_recess',(.027,.023,.025),.12,.84)
 # Lathe profile with angular deformation forms the long nape, human skull
@@ -76,9 +76,9 @@ def plate(name,outline,mat,zbase=.178,bevel=.004):
    uv.data[i].uv=((v.x+.17)/.34,(v.z+.15)/.37)
  obj.select_set(False);return obj
 # Narrow slit and mask taper at jaw, nape armor covers beneath.
-plate('visor_recess',[(-.13,.040,-.046),(-.084,.052,-.012),(0,.054,.005),(.084,.052,-.012),(.13,.040,-.046),(.115,.016,-.040),(0,.015,.005),(-.115,.016,-.040)],dark,.183,.002)
-plate('forged_brow',[(-.133,.052,-.048),(-.105,.091,-.029),(0,.105,.01),(.105,.091,-.029),(.133,.052,-.048),(.070,.054,-.004),(0,.050,.009),(-.070,.054,-.004)],edge,.182)
-plate('jaw_mask',[(-.128,.017,-.045),(-.076,.013,-.009),(0,.009,.013),(.076,.013,-.009),(.128,.017,-.045),(.12,-.050,-.055),(.079,-.104,-.042),(0,-.133,-.012),(-.079,-.104,-.042),(-.12,-.050,-.055)],steel,.188)
+plate('visor_recess',[(-.13,.040,-.046),(-.084,.052,-.012),(0,.054,.005),(.084,.052,-.012),(.13,.040,-.046),(.115,.016,-.040),(0,.015,.005),(-.115,.016,-.040)],dark,.205,.002)
+plate('forged_brow',[(-.133,.052,-.048),(-.105,.091,-.029),(0,.105,.01),(.105,.091,-.029),(.133,.052,-.048),(.070,.054,-.004),(0,.050,.009),(-.070,.054,-.004)],edge,.207)
+plate('jaw_mask',[(-.128,.017,-.045),(-.076,.013,-.009),(0,.009,.013),(.076,.013,-.009),(.128,.017,-.045),(.12,-.050,-.055),(.079,-.104,-.042),(0,-.133,-.012),(-.079,-.104,-.042),(-.12,-.050,-.055)],steel,.213)
 def tube(name,points,r,mat,res=3):
  c=bpy.data.curves.new(name,'CURVE');c.dimensions='3D';c.resolution_u=8;c.bevel_depth=r;c.bevel_resolution=res
  spl=c.splines.new('BEZIER');spl.bezier_points.add(len(points)-1)
@@ -93,7 +93,7 @@ for sign in [-1,1]:
  for row in range(2):
   for col in range(3):
    x=sign*(.026+col*.022);y=-.031-row*.024
-   z=.200-.35*abs(x)-row*.008
+   z=.222-.26*abs(x)-row*.005
    plate('vent_%s_%d_%d'%(sign,row,col),[(x-.0045,y+.008,0),(x+.0045,y+.008,0),(x+.004,y-.008,0),(x-.004,y-.008,0)],dark,z,.001)
  for row in range(3):
   x=sign*(.127-row*.008);y=.004-row*.039

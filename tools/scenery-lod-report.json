@@ -1,0 +1,55 @@
+{
+  "assets": [
+    {
+      "id": "fir",
+      "meshes": 4,
+      "highTriangles": 8257,
+      "lowTriangles": 2005
+    },
+    {
+      "id": "statue",
+      "meshes": 1,
+      "highTriangles": 7765,
+      "lowTriangles": 3727
+    },
+    {
+      "id": "door",
+      "meshes": 3,
+      "highTriangles": 8213,
+      "lowTriangles": 4760
+    },
+    {
+      "id": "stone",
+      "meshes": 6,
+      "highTriangles": 3782,
+      "lowTriangles": 1604
+    },
+    {
+      "id": "fern",
+      "meshes": 4,
+      "highTriangles": 1243,
+      "lowTriangles": 933
+    },
+    {
+      "id": "cliff",
+      "meshes": 1,
+      "highTriangles": 3694,
+      "lowTriangles": 701
+    },
+    {
+      "id": "tree",
+      "meshes": 1,
+      "highTriangles": 4816,
+      "lowTriangles": 1536
+    },
+    {
+      "id": "hammer",
+      "meshes": 1,
+      "highTriangles": 2907,
+      "lowTriangles": 1860
+    }
+  ],
+  "highTriangles": 40677,
+  "lowTriangles": 17126,
+  "reductionPercent": 58
+}
