@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@font-face{font-family:Cinzel;font-style:normal;font-weight:400 900;font-display:swap;src:url(@fontsource-variable/cinzel/files/cinzel-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+
+@theme {
+  --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-body: "Source Serif 4", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #0b0c10;
+    color: #ede6d6;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-shadow-crisp {
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92), 0 0 1px rgba(0, 0, 0, 1);
+}
+
+.hud-bar-track {
+  background: rgba(9, 10, 14, 0.88);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(212, 175, 104, 0.32);
+}
+
+.hud-panel {
+  background: rgba(12, 13, 18, 0.94);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(212, 175, 104, 0.25);
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, rgba(168, 128, 56, 0.28) 0%, rgba(112, 82, 30, 0.38) 100%);
+  box-shadow: inset 0 0 0 1px rgba(218, 180, 106, 0.58), 0 4px 16px rgba(0, 0, 0, 0.45);
+  color: #f3e8cf;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(196, 152, 72, 0.42) 0%, rgba(132, 96, 38, 0.52) 100%);
+  box-shadow: inset 0 0 0 1px rgba(242, 210, 142, 0.85), 0 6px 20px rgba(0, 0, 0, 0.55);
+  transform: translateY(-1px);
+}
+
+.btn-gold:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-stone {
+  background: rgba(24, 26, 33, 0.82);
+  box-shadow: inset 0 0 0 1px rgba(180, 168, 142, 0.22);
+  color: #d6cbb3;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}
+
+.btn-stone:hover:not(:disabled) {
+  background: rgba(38, 41, 52, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(218, 180, 106, 0.48);
+  color: #f3e8cf;
+}
+
+.btn-stone:disabled,
+.btn-gold:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* Custom dark scrollbar for sanctuary modal */
+.dark-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.dark-scroll::-webkit-scrollbar-track {
+  background: rgba(10, 11, 15, 0.6);
+}
+.dark-scroll::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 104, 0.35);
+}
+.dark-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 104, 0.6);
+}
+
+@keyframes fadeInModal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-enter {
+  animation: fadeInModal 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes bannerReveal {
+  0% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.banner-reveal {
+  animation: bannerReveal 2600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.realm-title{position:fixed;inset:0;z-index:20;color:#f6e8c8;isolation:isolate;overflow:hidden;background:#0d0d10 url(/assets/world/sovereign.webp) 55% 45% / cover no-repeat}
+.realm-title:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#060609ee 0%,#0a080bca 12%,#0a070951 37%,transparent 60%),linear-gradient(0deg,#050407d9,transparent 25%,transparent 83%,#08060950)}
+.realm-menu{position:absolute;left:5.1vw;top:47.8%;transform:translateY(-50%);width:min(38.5vw,69vh);display:flex;flex-direction:column;gap:clamp(15px,6.6vh,86px);font-family:var(--font-display)}
+.realm-lockup{width:100%;text-align:center;text-shadow:0 2px 14px #120800,0 2px 3px #080403}
+.realm-lockup svg{width:77%;margin:auto auto .4vh;color:#d6af6d;filter:drop-shadow(0 1px 5px #120800)}
+.realm-lockup h1{font-size:min(4.64vw,8.3vh);font-weight:600;letter-spacing:.033em;white-space:nowrap;line-height:1.16;color:#fff4d9;text-transform:uppercase}
+.realm-lockup div{font-size:min(1.14vw,2.06vh);font-weight:600;letter-spacing:.385em;color:#e6bf7e;text-transform:uppercase;margin-top:.6vh}
+.realm-menu nav{margin-left:4%;width:76%;display:flex;flex-direction:column}
+.realm-choice{position:relative;height:clamp(29px,5.85vh,74px);display:flex;align-items:center;gap:1.2em;padding:0 .9em;text-align:left;font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:clamp(14px,min(1.4vw,2.4vh),27px);color:#ddd5c7;cursor:pointer;outline:none;text-shadow:0 2px 4px #050308,0 1px 12px #000;transition:padding .18s,color .18s}
+.realm-choice:before{position:absolute;inset:1px 0;content:'';opacity:0;background:linear-gradient(90deg,#daae5d22,#e9ac4830,transparent);border-block:1px solid;border-image:linear-gradient(90deg,#e8b66880,#f3cc8fa6,transparent) 1;transition:opacity .2s}
+.realm-choice span{display:block;height:.56em;width:.56em;transform:rotate(45deg);outline:1px solid #c89e63;outline-offset:3px;opacity:0}
+.realm-choice[data-active=true],.realm-choice:focus-visible{padding-left:1.15em;color:#ffdb92}
+.realm-choice[data-active=true]:before,.realm-choice[data-active=true] span{opacity:1}
+.realm-choice[data-active=true] span{background:#ffe6a0;box-shadow:0 0 15px #ffc573}
+.voice-picker{display:flex;position:absolute;top:4.6vh;right:3.6vw;align-items:center;gap:.62em;background:#0b0c0dda;color:#dfc494;padding:.4rem .9rem;border:1px solid #dbb36b52;font:600 14px var(--font-display)}
+.voice-picker button{opacity:.75;color:#e4dfd4;cursor:pointer}
+.voice-picker button+button{border-left:1px solid #e3cd9b55;line-height:1.2;padding-left:.72em}
+.voice-picker button[aria-pressed=true]{color:#ffdb90;opacity:1}
+.realm-foot{position:absolute;bottom:4.2vh;left:6.6vw;display:flex;gap:.47em;align-items:center;font:500 13px var(--font-body);letter-spacing:.05em;color:#d3c9b5}
+.realm-foot kbd{display:inline-flex;align-items:center;justify-content:center;border:1px solid #c7ae7966;padding:1px 5px;height:21px;min-width:20px;color:#ffe5ad;line-height:1.1;font-family:inherit}
+.realm-foot kbd:last-child{margin-left:1em}
+.realm-confirm{position:absolute;inset:0;display:grid;place-items:center;background:#050408bd;z-index:2}
+.realm-confirm section{padding:2rem;background:#120f0d;border:1px solid #ae9665;text-align:center;max-width:95vw}
+.realm-confirm h2{font:500 1.4rem var(--font-display);margin-bottom:.5rem}
+.realm-confirm button{padding:.6em 1.2em;margin:1rem .25rem 0;cursor:pointer}
+.embers{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.embers i{position:absolute;bottom:0;background:#ffe7bc;box-shadow:0 0 6px 1px #ec630b;width:2px;height:3px;animation:rise linear infinite}
+@keyframes rise{0%{opacity:0}14%,58%{opacity:.82}100%{transform:translate(12vw,-85vh) rotate(240deg);opacity:0}}
+@media(aspect-ratio<1/1){.realm-title{background-position:68% 40%}.realm-title:before{background:linear-gradient(0deg,#070609fa 0%,#060608ba 45%,#100e1225 74%)}.realm-menu{left:6%;top:auto;bottom:6vh;transform:none;gap:4vh;width:88%}.realm-lockup h1{font-size:10.4vw}.realm-lockup div{font-size:3vw}.realm-choice{height:5.25vh}.realm-foot{display:none}}
+@media(max-height:540px) and (orientation:landscape){.realm-choice{height:7vh;font-size:13px}.realm-menu{width:42vw;gap:3.5vh;top:49%}.realm-lockup svg{width:46%}.realm-lockup h1{font-size:4.6vw}.realm-lockup div{font-size:1.32vw}.realm-foot{display:none}.voice-picker{top:3vh;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.embers{display:none}}
