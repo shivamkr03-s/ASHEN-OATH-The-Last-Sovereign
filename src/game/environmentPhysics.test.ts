@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {EnvironmentPhysics,loadRapier,MAX_PIECES} from './environmentPhysics';
+import type {GameTextureSet} from './textures';
+const tex={ashMap:new T.Texture(),gothicWallNormal:new T.Texture()} as GameTextureSet;
+test('Rapier breakable environment uses real gravity, ground contacts and no unbounded bodies',async()=>{
+  const api=await loadRapier(),p=new EnvironmentPhysics(api,tex);
+  p.reset(0,28);assert.equal(p.stats().remainingVessels,6);
+  assert.equal(p.breakAlong(0,28,0,20),0);
+  assert.equal(p.breakAlong(-3.6,25.2,-3.6,24.3),1);
+  assert.equal(p.stats().remainingVessels,5);
+  assert.equal(p.breakAlong(-3.6,25.2,-3.6,24.3),0);
+  const before=p.stats().positions.map(v=>({...v}));
+  for(let i=0;i<75;i++)p.step(1/60);
+  const after=p.stats().positions;
+  assert.ok(after.length>0);
+  assert.ok(after.some((v,i)=>Math.hypot(v.x-before[i].x,v.y-before[i].y,v.z-before[i].z)>.05));
+  assert.ok(after.every(v=>Number.isFinite(v.x+v.y+v.z)&&v.y>-.15));
+  for(let i=0;i<8;i++)p.burst(0,0,1,10);
+  assert.ok(p.stats().active<=MAX_PIECES);
+  for(let i=0;i<260;i++)p.step(1/60);
+  assert.equal(p.stats().active,0);
+  p.reset(1,10);assert.equal(p.stats().remainingVessels,6);p.dispose();
+});

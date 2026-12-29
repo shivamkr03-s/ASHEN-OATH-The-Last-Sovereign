@@ -23,3 +23,6 @@ The public edition excludes all Bento/Darkplates and Eightfold Archive actor mes
 | Adaptive 5-Bus Score, Ambience & SFX | `/src/game/audio.ts` | Original Web Audio synthesis (master, ducked voice, orchestral score, biome ambience, SFX) |
 | UE 5.4 C++ Project Scaffold | `/unreal/AshenRealm/` | Original project source code (Apache-2.0 compatible) |
 | Fonts | Google Fonts (`Cinzel`, `Source Serif 4`, `JetBrains Mono`) | Open Font License (OFL) |
+
+## Engine dependencies added in Forged physics pass
+@dimforge/rapier3d-compat 0.21.0 (Apache-2.0), official WASM JS bindings. License included at /licenses/rapier3d-compat.txt. New urn geometry and debris are original; no third-party model data added.

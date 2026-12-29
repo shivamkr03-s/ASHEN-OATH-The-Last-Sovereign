@@ -7,7 +7,9 @@ Public-safe Ashen Realm V6 browser action RPG. Explore five realms, defeat bosse
 - Hand-shaped armor and cloth across the player, four enemy archetypes, five bosses and NPCs, with additional knee and elbow bone pivots. Existing combat hit windows and neutral weapon socket preserved.
 - Original sculpted eclipse rose and pointed stained-glass lancets, three-point HDR lighting balance, and tapered slash effects.
 - Eight CC0 world meshes and the existing original texture/audio assets retained; restricted third-party actor pack excluded. See ASSET_LICENSE_MANIFEST.md.
-- No paid asset or additional restricted license used.
+- No paid asset or additional restricted asset license used.
+- Optional Rapier WASM physics simulates breakable original clay urns and boss-impact debris with a fixed update step and a 28-object cap. It is cosmetic; movement, damage, and progression unchanged.
+- Separate /webgpu-lab.html tests the same GLB with the actual Three.js WebGPU renderer (or clearly labeled WebGL2 fallback); it is not a migration of the full game.
 
 ## Development
 npm ci

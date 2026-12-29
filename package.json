@@ -13,6 +13,7 @@
     "portable": "npm run build && node scripts/portable.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
     "@fontsource-variable/cinzel": "^6.0.0",
     "@fontsource-variable/source-serif-4": "^6.0.1",
     "@fontsource/jetbrains-mono": "^6.0.1",

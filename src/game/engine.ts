@@ -1,3 +1,4 @@
+import {EnvironmentPhysics,loadRapier} from './environmentPhysics';
 import {poseForgedGait,attachOathHelm} from './forgedActors';
 import {defaults,arts,skills,padKeys,desktop,velocity,trials,lessonActions,skillLabels,type Art,type Act,type Trial,type TrialMode,type Live} from './mobile';
 import {spiritWings,stormBolt} from './awaken';
@@ -190,6 +191,7 @@ export class AshenGameEngine {
 
   // World & actors
   private world: BuiltBiomeWorld | null = null;
+  private environmentPhysics?:EnvironmentPhysics;
   private art?:RealmArt;
   private wanderer?:Character;
   private cast=new Map<THREE.Group,Character>();
@@ -787,6 +789,15 @@ export class AshenGameEngine {
       document.body.dataset.detail='fallback';
     });
 
+    // Lazy WASM physics is intentionally cosmetic and cannot block startup.
+    loadRapier().then(api=>{
+      if(this.disposed||!this.world)return;
+      this.environmentPhysics=new EnvironmentPhysics(api,this.textures,this.compatibility?12:28);
+      this.scene.add(this.environmentPhysics.root);
+      const spawn=this.world.biome.playerSpawnPos;
+      this.environmentPhysics.reset(spawn.x,spawn.z);
+      document.body.dataset.physics='rapier';
+    }).catch(()=>{document.body.dataset.physics='fallback';});
     this.lastTime = performance.now();
     this.tick();
   }
@@ -848,12 +859,13 @@ export class AshenGameEngine {
   private tuneWorld(){
     const w=this.world;if(!w)return;
     const tier=this.settings.graphicsTier;
-    const size=tier==='low'?512:tier==='medium'?1024:tier==='cinematic'&&!this.isSoftwareGl?3072:2048;
+    const targetSize=tier==='low'?512:tier==='medium'?1024:tier==='cinematic'&&!this.isSoftwareGl?3072:2048;
+    const size=this.opts.adaptive&&this.adaptiveScale<.78?Math.min(targetSize,1024):targetSize;
     const sh=w.sunLight.shadow;
     if(sh.mapSize.x!==size){sh.map?.dispose();sh.map=null;sh.mapSize.set(size,size);}
     this.scene.environmentIntensity=this.opts.shine?(tier==='cinematic'?.87:.73):.18;
     const geo=w.weatherPoints.geometry;
-    geo.setDrawRange(0,Math.min(geo.attributes.position.count,Math.floor(geo.attributes.position.count*(tier==='low'?.45:tier==='medium'?.7:1)*this.opts.particles)));
+    geo.setDrawRange(0,Math.min(geo.attributes.position.count,Math.floor(geo.attributes.position.count*(tier==='low'?.45:tier==='medium'?.7:1)*this.opts.particles*(this.opts.adaptive?Math.max(.55,this.adaptiveScale):1))));
   }
   private handleResize(): void {
     if (this.disposed) return;
@@ -1342,6 +1354,7 @@ export class AshenGameEngine {
 
     this.px = w.biome.playerSpawnPos.x;
     this.pz = w.biome.playerSpawnPos.z;
+    this.environmentPhysics?.reset(this.px,this.pz);
     this.pFacing = Math.PI;
     this.camYaw = 0;
     this.playerRig.root.position.set(this.px, 0, this.pz);
@@ -1637,10 +1650,15 @@ export class AshenGameEngine {
     this.countFrames++;this.fpsTime+=rawDt;
     if(this.fpsTime>=1.4){
       this.fps=Math.round(this.countFrames/this.fpsTime);
+      // Local live diagnostics only; no telemetry or GPU timing claims.
+      document.body.dataset.frameFps=String(this.fps);
+      document.body.dataset.renderScale=this.adaptiveScale.toFixed(2);
+      const info=this.renderer.info?.render;
+      if(info){document.body.dataset.drawCalls=String(info.calls);document.body.dataset.triangles=String(info.triangles);}
       this.fpsTime=this.countFrames=0;
       if(this.opts.adaptive&&!this.isSoftwareGl){
         const goal=Math.min(56,limit), k=THREE.MathUtils.clamp(this.adaptiveScale+(this.fps<goal*.74?-.1:this.fps>goal*.96?.05:0),.58,1);
-        if(k!==this.adaptiveScale){this.adaptiveScale=k;this.applyGraphicsTier();}
+        if(k!==this.adaptiveScale){this.adaptiveScale=k;this.applyGraphicsTier();this.tuneWorld();}
       }
     }
     this.lastTime = now;
@@ -1657,7 +1675,7 @@ export class AshenGameEngine {
       const w=this.world,phase=this.opts.cycle?this.elapsed*.017:0;
       const light=.83+.17*Math.cos(phase);
       w.sunLight.intensity=w.biome.sunIntensity*light+(this.flash>0?3:0);
-      w.sunLight.position.x=17+Math.sin(phase)*24;
+      w.sunLight.position.x=-20+Math.sin(phase)*24;
       w.hemiLight.intensity=w.biome.hemiIntensity*(.45+.71*light);
       if(this.opts.cycle&&!(this.boss?.phase===2&&this.boss.def.id==='last_sovereign')){
         w.skyMat.uniforms.uHorizonColor.value.set(w.biome.skyHorizon).lerp(_color.set('#222d54'),(1-light)*1.72);
@@ -1729,6 +1747,7 @@ export class AshenGameEngine {
         this.audio.setMood(anyAggro ? 'combat' : 'explore');
       }
       this.updateParticles(dt);
+      this.environmentPhysics?.step(dt);
       this.updatePlayingCamera(dt);
       this.saveTimeAccum += dt;
       if (this.saveTimeAccum >= 1.0) {
@@ -2348,6 +2367,7 @@ export class AshenGameEngine {
     const fallbackTipZ = this.pz + fz * weapon.range;
     const traceTipX = bladeLenXZ >= 0.45 ? tipX : fallbackTipX;
     const traceTipZ = bladeLenXZ >= 0.45 ? tipZ : fallbackTipZ;
+    if(this.environmentPhysics?.breakAlong(baseX,baseZ,traceTipX,traceTipZ)){this.audio.playFootstep();}
 
     const hitsTarget = (tx: number, tz: number, hitRadius: number): boolean => {
       if(this.obscured(this.px,this.pz,tx,tz))return false;
@@ -2847,6 +2867,7 @@ export class AshenGameEngine {
           this.impactRing.position.set(b.x,.1,b.z);
           this.impactLight.position.set(b.x,1.1,b.z);this.impactLight.intensity=88;
           this.audio.playBossSlam();
+          this.environmentPhysics?.burst(b.x,b.z,1.3,12);
           this.trauma = Math.min(1, this.trauma + 0.65);
           const rad = b.attackPattern === 'nova' ? 7.8 : 5.8;
           this.spawnBurst(b.x, 0.35, b.z, 36, 1.0, 0.52, 0.16, 9.2);
@@ -3155,6 +3176,7 @@ export class AshenGameEngine {
     dom.removeEventListener('contextmenu', this.onContextMenu);
     dom.removeEventListener('wheel', this.onWheel);
     this.clearActors();
+    this.environmentPhysics?.dispose();
     this.world?.dispose();
     this.echo?.dispose();releaseObject(this.storm);this.wanderer?.dispose();
     releaseObject(this.playerRig.root);

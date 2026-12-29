@@ -33,6 +33,7 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
+    build: { rollupOptions: { input: { game: path.resolve(__dirname,'index.html'), webgpuLab: path.resolve(__dirname,'webgpu-lab.html') } } },
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {

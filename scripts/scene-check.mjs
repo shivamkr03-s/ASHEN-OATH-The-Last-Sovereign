@@ -7,6 +7,7 @@ import * as T from 'three';
 import {AshenGameEngine} from '../src/game/engine.ts';
 import {createInitialSaveState} from '../src/game/rules.ts';
 import {DEFAULT_SETTINGS, BIOMES} from '../src/game/catalog.ts';
+import {loadRapier} from '../src/game/environmentPhysics.ts';
 const out=process.argv[2]||'test-output';
 fs.mkdirSync(out,{recursive:true});
 const noop=()=>{};
@@ -38,6 +39,7 @@ T.TextureLoader.prototype.load=function(url,cb){
   maps.push(loadImage('public'+url).then(img=>{t.image=img;t.needsUpdate=true;cb?.(t);}));
   return t;
 };
+await loadRapier();
 const start=performance.now();
 const gate=Promise.withResolvers();
 const g=new AshenGameEngine({clientWidth:1280,clientHeight:720,appendChild:noop},
@@ -45,6 +47,7 @@ const g=new AshenGameEngine({clientWidth:1280,clientHeight:720,appendChild:noop}
   {onModeChange:noop,onArtReady:gate.resolve,onHudUpdate:noop,onOpenSanctuary:noop,onSaveChange:noop});
 assert.ok(await gate.promise);
 assert.ok(g.art.forged_helm, 'original Blender GLB did not decode');
+assert.ok(g.environmentPhysics, 'Rapier environmental physics unavailable');
 assert.ok(g.playerRig.root.userData.oathHelmLoaded, 'original Blender GLB not attached to player');
 await Promise.all(maps);
 console.log('Decoded in',Math.round(performance.now()-start),'ms');
@@ -52,11 +55,13 @@ const r=g.renderer;
 const file=(name)=>fs.writeFileSync(out+'/'+name+'.jpg',r.domElement.toBuffer('image/jpeg',94));
 const render=(name)=>{r.render(g.scene,g.camera);file(name);};
 const sim=(steps)=>{for(let i=0;i<steps;i++){
-  g.elapsed+=1/30;g.updatePlaying(1/30);g.updatePlayingCamera(1/30);g.perform(1/30);g.updateWeather(1/30);g.updateParticles(1/30);
+  g.elapsed+=1/30;g.updatePlaying(1/30);g.updatePlayingCamera(1/30);g.perform(1/30);g.updateWeather(1/30);g.updateParticles(1/30);g.environmentPhysics?.step(1/30);
   if(g.impactLife>0){g.impactLife-=1/30;g.impactRing.scale.setScalar(.4+(1-g.impactLife/.52)*6.45);g.impactRing.visible=g.impactLife>0;}
   g.impactLight.intensity*=.48;
 }};
 g.startPlaying(false);sim(22);render('spawn');
+const initial=g.environmentPhysics.stats().remainingVessels;
+assert.equal(initial,6);assert.equal(g.environmentPhysics.breakAlong(-3.6,25.2,-3.6,24.3),1);sim(8);render('rapier-debris');assert.ok(g.environmentPhysics.stats().active>0);
 g.keys.add('KeyW');
 const times=[];
 for(let i=0;i<21;i++){
